@@ -1,0 +1,101 @@
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local FlyBtn = Instance.new("TextButton")
+local UnflyBtn = Instance.new("TextButton")
+local NoclipBtn = Instance.new("TextButton")
+local SpeedInput = Instance.new("TextBox")
+local SpeedBtn = Instance.new("TextButton")
+
+-- GUI Ayarları
+ScreenGui.Parent = game.CoreGui
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MainFrame.Position = UDim2.new(0.1, 0, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 150, 0, 250)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+Title.Parent = MainFrame
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Text = "GEMINI MOD"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+
+-- Buton Oluşturma Fonksiyonu
+local function createBtn(btn, text, pos, color)
+    btn.Parent = MainFrame
+    btn.Size = UDim2.new(0.9, 0, 0, 35)
+    btn.Position = pos
+    btn.Text = text
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.new(1, 1, 1)
+end
+
+createBtn(FlyBtn, "Fly (Uç)", UDim2.new(0.05, 0, 0.15, 0), Color3.fromRGB(0, 150, 0))
+createBtn(UnflyBtn, "Unfly (Durdur)", UDim2.new(0.05, 0, 0.32, 0), Color3.fromRGB(150, 0, 0))
+createBtn(NoclipBtn, "Noclip: OFF", UDim2.new(0.05, 0, 0.49, 0), Color3.fromRGB(100, 100, 100))
+createBtn(SpeedBtn, "Hızı Ayarla", UDim2.new(0.05, 0, 0.82, 0), Color3.fromRGB(0, 100, 200))
+
+SpeedInput.Parent = MainFrame
+SpeedInput.Size = UDim2.new(0.9, 0, 0, 30)
+SpeedInput.Position = UDim2.new(0.05, 0, 0.67, 0)
+SpeedInput.PlaceholderText = "Hız (Örn: 50)"
+SpeedInput.Text = ""
+
+-- ÖZELLİKLERİN KODLARI --
+
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local flying = false
+local noclip = false
+
+-- Fly (Uçma)
+FlyBtn.MouseButton1Click:Connect(function()
+    if flying then return end
+    flying = true
+    local bg = Instance.new("BodyGyro", character.HumanoidRootPart)
+    local bv = Instance.new("BodyVelocity", character.HumanoidRootPart)
+    bg.P = 9e4
+    bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+    bg.cframe = character.HumanoidRootPart.CFrame
+    bv.velocity = Vector3.new(0, 0.1, 0)
+    bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
+    
+    spawn(function()
+        while flying do
+            wait()
+            character.Humanoid.PlatformStand = true
+            bv.velocity = game.Workspace.CurrentCamera.CFrame.LookVector * 100
+        end
+        bg:Destroy()
+        bv:Destroy()
+        character.Humanoid.PlatformStand = false
+    end)
+end)
+
+-- Unfly
+UnflyBtn.MouseButton1Click:Connect(function()
+    flying = false
+end)
+
+-- Noclip (Duvar Geçme)
+NoclipBtn.MouseButton1Click:Connect(function()
+    noclip = not noclip
+    NoclipBtn.Text = noclip and "Noclip: ON" or "Noclip: OFF"
+    NoclipBtn.BackgroundColor3 = noclip and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(100, 100, 100)
+    
+    game:GetService("RunService").Stepped:Connect(function()
+        if noclip then
+            for _, v in pairs(character:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = false end
+            end
+        end
+    end)
+end)
+
+-- Speed (Hız)
+SpeedBtn.MouseButton1Click:Connect(function()
+    local s = tonumber(SpeedInput.Text)
+    if s then character.Humanoid.WalkSpeed = s end
+end)
